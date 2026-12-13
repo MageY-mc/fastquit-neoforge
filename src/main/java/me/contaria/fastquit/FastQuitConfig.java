@@ -1,188 +1,90 @@
 package me.contaria.fastquit;
 
-import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.autoconfig.ConfigData;
-import me.shedaniel.autoconfig.annotation.Config;
-import me.shedaniel.autoconfig.annotation.ConfigEntry;
-import me.shedaniel.clothconfig2.api.ConfigBuilder;
-import me.shedaniel.clothconfig2.api.ConfigCategory;
-import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
-import me.shedaniel.clothconfig2.gui.entries.SelectionListEntry;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.metadata.ModMetadata;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.server.IntegratedServer;
-import org.jetbrains.annotations.NotNull;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Stream;
 
-@Config(name = "fastquit")
-public class FastQuitConfig implements ConfigData {
+public final class FastQuitConfig {
 
-    /**
-     * Determines whether the "Saving world" screen gets rendered.
-     */
-    @ConfigEntry.Gui.Tooltip
-    public boolean renderSavingScreen = false;
+    private static final List<String> CONFLICTING_MOD_IDS = List.of("quilt_biome", "fastback", "ixeris");
 
-    /**
-     * Determines whether a toast gets shown when a world finishes saving.
-     */
-    @ConfigEntry.Gui.Tooltip
-    public boolean showToasts = true;
+    public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue RENDER_SAVING_SCREEN;
+    public static final ModConfigSpec.BooleanValue SHOW_TOASTS;
+    public static final ModConfigSpec.EnumValue<ShowSavingTime> SHOW_SAVING_TIME;
+    public static final ModConfigSpec.IntValue BACKGROUND_PRIORITY;
+    public static final ModConfigSpec.BooleanValue ALLOW_MULTIPLE_SERVERS;
 
-    /**
-     * Determines whether the time it took to save the world gets displayed on toasts and the world list.
-     */
-    @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-    public ShowSavingTime showSavingTime = ShowSavingTime.TRUE;
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
-    /**
-     * Determines the Thread priority used for {@link IntegratedServer}'s saving in the background.
-     * Value needs to be between 0 and 10, with Thread priority staying unchanged if the value is 0.
-     */
-    @ConfigEntry.Category("performance")
-    @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(max = Thread.MAX_PRIORITY)
-    public int backgroundPriority = 2;
+        builder.push("general");
+        RENDER_SAVING_SCREEN = builder
+                .comment("Determines whether the \"Saving world\" screen gets rendered while clearing client chunks.")
+                .translation("fastquit.configuration.renderSavingScreen")
+                .define("renderSavingScreen", false);
+        SHOW_TOASTS = builder
+                .comment("Determines whether a toast gets shown when a world finishes saving in the background.")
+                .translation("fastquit.configuration.showToasts")
+                .define("showToasts", true);
+        SHOW_SAVING_TIME = builder
+                .comment("Determines whether the saving duration is shown on toasts and in the world selection list.")
+                .translation("fastquit.configuration.showSavingTime")
+                .defineEnum("showSavingTime", ShowSavingTime.TRUE);
+        builder.pop();
 
-    /**
-     * Determines whether multiple {@link IntegratedServer}'s can be running at the same time.
-     * This is safe in vanilla minecraft but some mods can have issues with it.
-     *
-     * @apiNote Access through {@link FastQuitConfig#allowMultipleServers()} to avoid known mod conflicts!
-     */
-    @ConfigEntry.Category("compat")
-    @ConfigEntry.Gui.Tooltip
-    private boolean allowMultipleServers = true;
+        builder.push("performance");
+        BACKGROUND_PRIORITY = builder
+                .comment("Thread priority (0-10) for integrated servers saving in the background. Set to 0 to leave priority unchanged.")
+                .translation("fastquit.configuration.backgroundPriority")
+                .defineInRange("backgroundPriority", 2, 0, Thread.MAX_PRIORITY);
+        builder.pop();
 
-    /**
-     * This {@link List} holds the names of all currently active mods that conflict with {@link FastQuitConfig#allowMultipleServers}.
-     * @see FastQuitConfig#allowMultipleServers()
-     */
-    @ConfigEntry.Gui.Excluded
-    private static final List<String> MODS_THAT_CONFLICT_WITH_MULTIPLE_SERVERS = Stream.of("quilt_biome", "fastback", "ixeris")
-            .map(FabricLoader.getInstance()::getModContainer)
-            .flatMap(Optional::stream)
-            .map(ModContainer::getMetadata)
-            .map(ModMetadata::getName)
-            .toList();
+        builder.push("compat");
+        ALLOW_MULTIPLE_SERVERS = builder
+                .comment("Allows joining a new world while a previous world is still saving in the background.")
+                .translation("fastquit.configuration.allowMultipleServers")
+                .define("allowMultipleServers", true);
+        builder.pop();
 
-    /**
-     * @return Returns {@code false} when Quilt Biome API is loaded, returns {@link FastQuitConfig#allowMultipleServers} otherwise.
-     */
-    public boolean allowMultipleServers() {
-        if (!MODS_THAT_CONFLICT_WITH_MULTIPLE_SERVERS.isEmpty()) {
-            return false;
-        }
-        return this.allowMultipleServers;
+        SPEC = builder.build();
     }
 
-    /**
-     * @return Returns a config screen built with Cloth Config API
-     */
-    public Screen createConfigScreen(Screen parent) {
-        // if (true) return AutoConfig.getConfigScreen(FastQuitConfig.class, parent).get();
-
-        ConfigBuilder builder = ConfigBuilder.create()
-                .setParentScreen(parent)
-                .setTitle(TextHelper.translatable("text.autoconfig.fastquit.title"))
-                .setSavingRunnable(() -> AutoConfig.getConfigHolder(FastQuitConfig.class).save());
-
-        ConfigEntryBuilder entryBuilder = builder.entryBuilder();
-
-        // General Settings
-
-        ConfigCategory generalCategory = builder.getOrCreateCategory(TextHelper.translatable("text.autoconfig.fastquit.category.default"));
-
-        generalCategory.addEntry(entryBuilder.startBooleanToggle(TextHelper.translatable("text.autoconfig.fastquit.option.renderSavingScreen"), this.renderSavingScreen)
-                .setTooltip(TextHelper.translatable("text.autoconfig.fastquit.option.renderSavingScreen.@Tooltip"))
-                .setDefaultValue(false)
-                .setSaveConsumer(renderSavingScreen -> this.renderSavingScreen = renderSavingScreen)
-                .build()
-        );
-
-        generalCategory.addEntry(entryBuilder.startBooleanToggle(TextHelper.translatable("text.autoconfig.fastquit.option.showToasts"), this.showToasts)
-                .setTooltip(TextHelper.translatable("text.autoconfig.fastquit.option.showToasts.@Tooltip"))
-                .setDefaultValue(true)
-                .setSaveConsumer(showToasts -> this.showToasts = showToasts)
-                .build()
-        );
-
-        generalCategory.addEntry(entryBuilder.startEnumSelector(TextHelper.translatable("text.autoconfig.fastquit.option.showSavingTime"), FastQuitConfig.ShowSavingTime.class, this.showSavingTime)
-                .setTooltip(TextHelper.translatable("text.autoconfig.fastquit.option.showSavingTime.@Tooltip"))
-                .setDefaultValue(ShowSavingTime.TRUE)
-                .setSaveConsumer(showSavingTime -> this.showSavingTime = showSavingTime)
-                .build()
-        );
-
-        // Performance Settings
-
-        ConfigCategory performanceCategory = builder.getOrCreateCategory(TextHelper.translatable("text.autoconfig.fastquit.category.performance"));
-
-        performanceCategory.addEntry(entryBuilder.startIntSlider(TextHelper.translatable("text.autoconfig.fastquit.option.backgroundPriority"), this.backgroundPriority, 0, Thread.MAX_PRIORITY)
-                .setTooltip(TextHelper.translatable("text.autoconfig.fastquit.option.backgroundPriority.@Tooltip"))
-                .setTextGetter(backgroundPriority -> switch (backgroundPriority) {
-                    case 0 -> TextHelper.OFF;
-                    case 1, 2, 5, 10 -> TextHelper.translatable("fastquit.config.performance.backgroundPriority." + backgroundPriority);
-                    default -> TextHelper.literal(backgroundPriority.toString());
-                })
-                .setDefaultValue(2)
-                .setSaveConsumer(backgroundPriority -> this.backgroundPriority = backgroundPriority)
-                .build()
-        );
-
-        // Mod Compatibility Settings
-
-        ConfigCategory modCompatCategory = builder.getOrCreateCategory(TextHelper.translatable("text.autoconfig.fastquit.category.compat"));
-/*
-        modCompatCategory.addEntry(entryBuilder.startBooleanToggle(TextHelper.translatable("fastquit.config.compat.allowMultipleServers"), this.allowMultipleServers)
-                .setTooltip(TextHelper.translatable("fastquit.config.compat.allowMultipleServers.description"))
-                .setDefaultValue(true)
-                .setSaveConsumer(allowMultipleServers -> this.allowMultipleServers = allowMultipleServers)
-                .setRequirement(() -> !MODS_THAT_CONFLICT_WITH_MULTIPLE_SERVERS.isEmpty())
-                .build()
-        );
- */
-
-        if (MODS_THAT_CONFLICT_WITH_MULTIPLE_SERVERS.isEmpty()) {
-            modCompatCategory.addEntry(entryBuilder.startBooleanToggle(TextHelper.translatable("text.autoconfig.fastquit.option.allowMultipleServers"), this.allowMultipleServers)
-                    .setTooltip(TextHelper.translatable("text.autoconfig.fastquit.option.allowMultipleServers.@Tooltip"))
-                    .setDefaultValue(true)
-                    .setSaveConsumer(allowMultipleServers -> this.allowMultipleServers = allowMultipleServers)
-                    .build()
-            );
-        } else {
-            modCompatCategory.addEntry(entryBuilder.startEnumSelector(TextHelper.translatable("text.autoconfig.fastquit.option.allowMultipleServers"), ModCompat.class, ModCompat.DISABLED)
-                    .setTooltip(TextHelper.translatable("text.autoconfig.fastquit.option.allowMultipleServers.@Tooltip").append("\n\n").append(TextHelper.translatable("fastquit.config.compat.allowMultipleServers.disabledForCompat", String.join(", ", MODS_THAT_CONFLICT_WITH_MULTIPLE_SERVERS))))
-                    .setEnumNameProvider(disabled -> TextHelper.translatable("manageServer.resourcePack.disabled").withStyle(style -> style.withColor(ChatFormatting.RED)))
-                    .build()
-            );
-        }
-
-        return builder.build();
+    private FastQuitConfig() {
     }
 
-    public enum ShowSavingTime implements SelectionListEntry.Translatable {
+    public static boolean renderSavingScreen() {
+        return SPEC.isLoaded() ? RENDER_SAVING_SCREEN.get() : false;
+    }
+
+    public static boolean showToasts() {
+        return SPEC.isLoaded() ? SHOW_TOASTS.get() : true;
+    }
+
+    public static ShowSavingTime showSavingTime() {
+        return SPEC.isLoaded() ? SHOW_SAVING_TIME.get() : ShowSavingTime.TRUE;
+    }
+
+    public static int backgroundPriority() {
+        return SPEC.isLoaded() ? BACKGROUND_PRIORITY.get() : 2;
+    }
+
+    public static boolean allowMultipleServers() {
+        ModList modList = ModList.get();
+        if (modList != null) {
+            for (String modId : CONFLICTING_MOD_IDS) {
+                if (modList.isLoaded(modId)) {
+                    return false;
+                }
+            }
+        }
+        return SPEC.isLoaded() ? ALLOW_MULTIPLE_SERVERS.get() : true;
+    }
+
+    public enum ShowSavingTime {
         FALSE,
         TOAST_ONLY,
-        TRUE;
-
-        @Override
-        public @NotNull String getKey() {
-            if (this == ShowSavingTime.TOAST_ONLY) {
-                return "fastquit.config.general.showSavingTime.toastsOnly";
-            }
-            return "text.cloth-config.boolean.value." + (this == ShowSavingTime.TRUE);
-        }
-    }
-    
-    private enum ModCompat {
-        DISABLED
+        TRUE
     }
 }

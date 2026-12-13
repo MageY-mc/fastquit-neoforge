@@ -43,10 +43,10 @@ public abstract class MinecraftServerMixin {
             }
 
             MutableComponent description = TextHelper.translatable("fastquit.toast." + (info.deleted ? "deleted" : "description"), server.getWorldData().getLevelName());
-            if (FastQuit.CONFIG.showSavingTime != FastQuitConfig.ShowSavingTime.FALSE && !info.deleted) {
+            if (FastQuitConfig.showSavingTime() != FastQuitConfig.ShowSavingTime.FALSE && !info.deleted) {
                 description.append(" (" + info.getTimeSaving() + ")");
             }
-            if (FastQuit.CONFIG.showToasts) {
+            if (FastQuitConfig.showToasts()) {
                 Minecraft.getInstance().submit(() -> Minecraft.getInstance().gui.toastManager().addToast(new SystemToast(SystemToast.SystemToastId.WORLD_BACKUP, TextHelper.translatable("fastquit.toast.title"), description)));
             }
             FastQuit.log(description.getString());

@@ -3,6 +3,7 @@ package me.contaria.fastquit.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import me.contaria.fastquit.FastQuit;
+import me.contaria.fastquit.FastQuitConfig;
 import me.contaria.fastquit.WorldInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,8 +30,9 @@ public abstract class MinecraftMixin {
     private boolean fastquit(IntegratedServer server) {
         FastQuit.savingWorlds.put(server, new WorldInfo());
 
-        if (FastQuit.CONFIG.backgroundPriority != 0) {
-            server.getRunningThread().setPriority(FastQuit.CONFIG.backgroundPriority);
+        int bgPriority = FastQuitConfig.backgroundPriority();
+        if (bgPriority != 0) {
+            server.getRunningThread().setPriority(bgPriority);
         }
 
         FastQuit.log("Disconnected \"" + server.getWorldData().getLevelName() + "\" from the client.");
@@ -45,7 +47,7 @@ public abstract class MinecraftMixin {
             )
     )
     private void fastquit$doNotOpenSaveScreen(Minecraft client, Screen screen, Operation<Void> original) {
-        if (FastQuit.CONFIG.renderSavingScreen && this.isLocalServer) {
+        if (FastQuitConfig.renderSavingScreen() && this.isLocalServer) {
             original.call(client, screen);
         } else {
             client.gui.setScreen(screen);

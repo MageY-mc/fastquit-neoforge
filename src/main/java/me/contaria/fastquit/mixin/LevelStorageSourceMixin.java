@@ -1,6 +1,7 @@
 package me.contaria.fastquit.mixin;
 
 import me.contaria.fastquit.FastQuit;
+import me.contaria.fastquit.FastQuitConfig;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
 import org.spongepowered.asm.mixin.Final;
@@ -24,7 +25,7 @@ public abstract class LevelStorageSourceMixin {
             at = @At("HEAD")
     )
     private void fastquit$waitForSaveOnSessionCreation(String levelName, CallbackInfoReturnable<LevelStorageSource.LevelStorageAccess> cir) {
-        if (!FastQuit.CONFIG.allowMultipleServers()) {
+        if (!FastQuitConfig.allowMultipleServers()) {
             FastQuit.wait(FastQuit.savingWorlds.keySet());
         }
         FastQuit.getSavingWorld(this.baseDir.resolve(levelName)).ifPresent(FastQuit::wait);

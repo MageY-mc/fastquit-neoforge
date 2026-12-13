@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/MageY-mc/fastquit-neoforge/issues"
+
+[[mods]]
+modId = "fastquit"
+version = "${version}"
+displayName = "FastQuit (NeoForge)"
+authors = "contaria (Original Author); YuMageMC (NeoForge Port)"
+description = '''
+Unofficial NeoForge port of FastQuit for Minecraft 26.3 and 26.4.
+Return to the Title Screen immediately while your singleplayer world finishes saving safely in the background.
+'''
+iconFile = "assets/fastquit/icon.png"
+
+[[mixins]]
+config = "fastquit.mixins.json"
+
+[[dependencies.fastquit]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.fastquit]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "CLIENT"
